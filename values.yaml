@@ -90,7 +90,7 @@ webhookApp:
 # The limit covers one booted job: an OOMKill here aborts a job mid-run.
 cronApp:
   enabled: true
-  replicaCount: 1
+  # Always one replica, see the README.
   resources:
     requests:
       cpu: "25m"
