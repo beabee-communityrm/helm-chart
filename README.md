@@ -9,6 +9,20 @@ HelmRelease values plus the SOPS secret `env-<release>`. A change to that
 secret rolls the Deployments through the cluster's Reloader
 (`secret.reloader.stakater.com/reload`), since the pods read it only at start.
 
+## Backends (`apiApp.*`, `webhookApp.*`, `cronApp.*`)
+
+api-app and webhook-app have a `tcpSocket` readiness probe on port 3000,
+every 5 s. Both apps open that port only after they have connected to the
+database, so a pod that is still waiting for it gets no traffic, and a
+rollout keeps the old pod until the new one listens. The probe deliberately
+does not use `/1.0/health`: that endpoint fails while the database is
+unreachable, which would take every tenant's API out of its Service at the
+same moment and gain nothing. There are no liveness probes.
+
+cron-app listens on no port and has no probe. It must run at most one
+replica, since every replica runs every scheduled job; rendering fails when
+`cronApp.replicaCount` is greater than 1.
+
 ## Backend CLI template (`cli.*`)
 
 backend-cli boots a full beabee application, so running it with `kubectl exec`

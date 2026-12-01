@@ -90,6 +90,7 @@ webhookApp:
 # The limit covers one booted job: an OOMKill here aborts a job mid-run.
 cronApp:
   enabled: true
+  # 0 or 1; rendering fails above that, since every replica runs every job.
   replicaCount: 1
   resources:
     requests:

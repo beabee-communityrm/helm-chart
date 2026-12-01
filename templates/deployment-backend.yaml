@@ -7,10 +7,13 @@ neither — nothing routes to it. Per-service values keys (apiApp, …) are unch
 {{- $backends := list
     (dict "key" "apiApp"     "name" "api-app"     "ports" (list 3000 4000))
     (dict "key" "webhookApp" "name" "webhook-app" "ports" (list 3000 4000))
-    (dict "key" "cronApp"    "name" "cron-app") -}}
+    (dict "key" "cronApp"    "name" "cron-app"    "singleton" true) -}}
 {{- range $b := $backends }}
 {{- $cfg := index $.Values $b.key }}
 {{- if $cfg.enabled }}
+{{- if and $b.singleton (gt (int $cfg.replicaCount) 1) }}
+{{- fail (printf "%s.replicaCount must be 0 or 1: every replica runs every job" $b.key) }}
+{{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -54,6 +57,14 @@ spec:
             {{- range . }}
             - containerPort: {{ . }}
             {{- end }}
+          {{- /* Port 3000 opens only once the app has connected to the database, so
+                 a pod waiting for it stays out of the Service and a rollout keeps
+                 the old pod. Not /1.0/health: it fails while the database is down,
+                 which would pull every tenant's API at once and delay recovery. */}}
+          readinessProbe:
+            tcpSocket:
+              port: 3000
+            periodSeconds: 5
           {{- end }}
           resources:
             {{- toYaml $cfg.resources | nindent 12 }}
