@@ -11,9 +11,6 @@ neither — nothing routes to it. Per-service values keys (apiApp, …) are unch
 {{- range $b := $backends }}
 {{- $cfg := index $.Values $b.key }}
 {{- if $cfg.enabled }}
-{{- if and $b.singleton (gt (int $cfg.replicaCount) 1) }}
-{{- fail (printf "%s.replicaCount must be 0 or 1: every replica runs every job" $b.key) }}
-{{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -25,7 +22,8 @@ metadata:
   annotations:
     {{- include "beabee.reloadAnnotations" $ | nindent 4 }}
 spec:
-  replicas: {{ $cfg.replicaCount }}
+  {{- /* A second cron-app replica would run every job twice. */}}
+  replicas: {{ if $b.singleton }}1{{ else }}{{ $cfg.replicaCount }}{{ end }}
   selector:
     matchLabels:
       {{- include "beabee.selectorLabels" (dict "component" $b.name) | nindent 6 }}

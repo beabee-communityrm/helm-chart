@@ -19,9 +19,9 @@ does not use `/1.0/health`: that endpoint fails while the database is
 unreachable, which would take every tenant's API out of its Service at the
 same moment and gain nothing. There are no liveness probes.
 
-cron-app listens on no port and has no probe. It must run at most one
-replica, since every replica runs every scheduled job; rendering fails when
-`cronApp.replicaCount` is greater than 1.
+cron-app listens on no port and has no probe. It always runs one replica,
+since every replica runs every scheduled job, so it has no `replicaCount`;
+`cronApp.enabled: false` removes it.
 
 ## Backend CLI template (`cli.*`)
 
